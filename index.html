@@ -1,0 +1,869 @@
+<!doctype html>
+<html lang="ko" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="권상민의 개발 블로그. 인공지능, 컴퓨터 비전, 게임 프로젝트와 개발 기록을 소개합니다.">
+  <meta name="theme-color" content="#111e21">
+  <title>Portfolio Lab · 권상민 개발 블로그</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101a1d; --rail: #111c20; --panel: #1b2a2d; --panel-hover: #213537;
+      --soft: #263539; --line: #314245; --ink: #eff6f3; --muted: #a8bdba;
+      --quiet: #a0b3b0; --accent: #aef2d1; --accent-ink: #102d24;
+      --selected: #203a37; --accent-line: #3c685e; --shadow: 0 19px 52px #07121450;
+      --shell: #101a1de8; --field: #152124; --danger: #ffbbb5;
+      --font: "Geist", "Pretendard", "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif;
+      --mono: "IBM Plex Mono", "SFMono-Regular", Consolas, monospace;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #eaf1ee; --rail: #f4f8f6; --panel: #f8fbfa; --panel-hover: #fff;
+      --soft: #e7efeb; --line: #cbdad3; --ink: #142d27; --muted: #425f55;
+      --quiet: #4e685e; --accent: #176846; --accent-ink: #fff;
+      --selected: #dcf0e5; --accent-line: #a2cfb8; --shadow: 0 18px 44px #3b5e4e16;
+      --shell: #eaf1eef0; --field: #fff; --danger: #a12c2c;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 96px; }
+    body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--font); -webkit-font-smoothing: antialiased; }
+    button, input, select, textarea { font: inherit; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    a { color: inherit; text-decoration: none; }
+    button { color: inherit; cursor: pointer; }
+    button:disabled { cursor: default; opacity: .48; }
+    button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    [hidden] { display: none !important; }
+    .visually-hidden { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+    .skip { position: fixed; z-index: 10; top: 10px; left: 10px; padding: 8px 13px; border-radius: 7px; background: var(--accent); color: var(--accent-ink); transform: translateY(-150%); }
+    .skip:focus { transform: none; }
+    .icon { display: inline-block; width: 18px; height: 18px; flex: 0 0 auto; vertical-align: middle; }
+    .mono { font-family: var(--mono); }
+    .shell { max-width: 1920px; margin-inline: auto; min-height: 100vh; display: grid; grid-template-columns: 232px minmax(0, 1fr); }
+    .side { position: sticky; top: 0; height: 100dvh; overflow: auto; display: flex; flex-direction: column; padding: 31px 19px 21px; background: var(--rail); border-right: 1px solid var(--line); }
+    .brand { display: flex; gap: 11px; align-items: center; margin: 0 5px 46px; width: fit-content; }
+    .brand-mark { width: 37px; height: 37px; border-radius: 12px; display: grid; place-items: center; color: #122f25; background: linear-gradient(145deg, #dbffe7, #74c9a7); box-shadow: inset 0 1px #ffffff8c, 0 4px 16px #061c1570; }
+    .brand-mark .icon { width: 21px; height: 21px; stroke-width: 1.65; }
+    .brand strong { display: block; font-size: 16px; line-height: 1.2; letter-spacing: -.03em; }
+    .brand small { display: block; color: var(--quiet); margin-top: 4px; font: 10px var(--mono); }
+    .nav-label { display: block; margin: 0 12px 10px; color: var(--quiet); font: 10px var(--mono); letter-spacing: .13em; }
+    .nav { display: grid; gap: 5px; }
+    .nav-link { display: flex; align-items: center; gap: 11px; border-radius: 10px; padding: 11px 12px; font-weight: 600; color: var(--muted); border: 1px solid transparent; font-size: 13px; }
+    .nav-link:hover, .github:hover { background: var(--soft); color: var(--ink); }
+    .nav-link[aria-current="page"] { background: var(--selected); color: var(--accent); border-color: var(--accent-line); }
+    .nav-link .nav-count { margin-left: auto; color: var(--quiet); font: 11px var(--mono); }
+    .side-bottom { margin-top: auto; padding-top: 28px; }
+    .github { display: flex; align-items: center; gap: 11px; color: var(--muted); border-radius: 10px; padding: 9px 11px; font-size: 13px; }
+    .github .external { margin-left: auto; width: 13px; }
+    .identity { display: flex; align-items: center; gap: 10px; border-top: 1px solid var(--line); margin-top: 16px; padding: 16px 5px 0; }
+    .avatar { display: grid; place-items: center; width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; background: #374b42; color: #e5f4e6; font: 11px var(--mono); border: 1px solid #6c8879; }
+    .identity strong { display: block; font-size: 13px; line-height: 1.3; }
+    .identity small { color: var(--quiet); font-size: 11px; }
+    .main { min-width: 0; }
+    .topbar { position: sticky; top: 0; z-index: 3; background: var(--shell); backdrop-filter: blur(18px); border-bottom: 1px solid var(--line); }
+    .top-inner { display: flex; align-items: center; gap: 10px; min-height: 73px; max-width: 1460px; margin: auto; padding: 0 38px; }
+    .top-context { color: var(--muted); font-size: 13px; margin-right: auto; }
+    .top-brand { display: none; }
+    .search { display: flex; align-items: center; gap: 8px; width: clamp(180px, 24vw, 300px); min-height: 39px; padding: 0 10px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); background: var(--field); }
+    .search:focus-within { border-color: var(--accent-line); }
+    .search input { width: 100%; min-width: 0; border: 0; outline: none; color: var(--ink); background: transparent; font-size: 13px; padding: 7px 1px; }
+    .search input::placeholder { color: var(--quiet); }
+    .search input::-webkit-search-cancel-button { display: none; }
+    .search input:focus-visible { outline: none; }
+    .search:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+    kbd { padding: 0 5px; line-height: 20px; min-width: 19px; border-radius: 5px; border: 1px solid var(--line); color: var(--quiet); font: 11px/19px var(--mono); text-align: center; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 39px; padding: 7px 13px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); font-weight: 650; font-size: 13px; white-space: nowrap; }
+    .btn:hover { background: var(--panel-hover); border-color: var(--accent-line); }
+    .btn.primary { background: var(--accent); color: var(--accent-ink); border-color: transparent; }
+    .btn.primary:hover { filter: brightness(.94); }
+    .btn.icon-only { width: 39px; padding: 0; }
+    .search-clear { padding: 1px; border: 0; background: none; color: var(--muted); display: grid; place-items: center; }
+    .search-clear .icon { width: 15px; height: 15px; }
+    .content { max-width: 1460px; margin: auto; padding: 31px 38px 0; }
+    .hero { position: relative; overflow: hidden; display: flex; isolation: isolate; min-height: 286px; border-radius: 23px; border: 1px solid #517466; background: radial-gradient(ellipse at 88% 85%, #53806c, transparent 53%), linear-gradient(122deg, #1b3a34 9%, #244940 65%, #274f42); box-shadow: var(--shadow); color: #f3faf6; }
+    .hero::before { content: ""; position: absolute; inset: 0; z-index: -1; background-image: linear-gradient(#d2ffe914 1px, transparent 1px), linear-gradient(90deg, #d2ffe914 1px, transparent 1px); background-size: 32px 32px; mask-image: linear-gradient(90deg, transparent 33%, #000 75%); }
+    .hero-copy { position: relative; z-index: 1; align-self: center; padding: 34px 41px 37px; max-width: 71%; }
+    .hero .eyebrow { display: flex; align-items: center; gap: 9px; color: #cceddf; font: 10px var(--mono); letter-spacing: .15em; margin: 0 0 16px; }
+    .hero .eyebrow::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: #a8f7cb; box-shadow: 0 0 12px #a8f7cb91; }
+    .hero h1 { font-size: clamp(36px, 4.35vw, 66px); letter-spacing: -.065em; line-height: .99; margin: 0 0 17px; font-weight: 760; }
+    .hero p:not(.eyebrow) { color: #d5e5de; margin: 0; font-size: 14px; line-height: 1.75; word-break: keep-all; }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 23px; }
+    .hero .btn.primary { --accent: #bef6d8; --accent-ink: #18372e; }
+    .hero .btn:not(.primary) { border-color: #b8ead052; background: #142e2485; color: #edfaf3; }
+    .hero .btn:not(.primary):hover { background: #2d5b4be6; }
+    .hero-art { position: absolute; z-index: 0; pointer-events: none; inset: 0 0 0 51%; overflow: hidden; }
+    .hero-art::before { content: ""; position: absolute; inset: 8% 3% -17% -10%; background: radial-gradient(ellipse, #a3ecc17a 0, #65a79122 47%, transparent 72%); filter: blur(13px); }
+    .orbit { position: absolute; border: 1px solid #d6ffdf46; border-radius: 50%; width: 92%; height: 62%; top: 20%; left: 6%; transform: rotate(-24deg); }
+    .orbit.two { width: 86%; height: 59%; top: 24%; left: 14%; transform: rotate(25deg); border-color: #b3e7cf35; }
+    .star { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #d6ffe6; box-shadow: 0 0 15px 3px #c7ffdc9c; }
+    .star.one { top: 31%; left: 18%; }
+    .star.two { top: 24%; right: 12%; width: 4px; height: 4px; }
+    .star.three { bottom: 26%; right: 17%; width: 5px; height: 5px; }
+    .glass-ring { width: min(72%, 320px); aspect-ratio: 1 / .72; position: absolute; left: 49%; top: 49%; border-radius: 48%; transform: translate(-50%,-50%) rotate(-26deg); background: conic-gradient(from 45deg, #386e5a, #d4f6da 14%, #b3e8cc 27%, #528b72 36%, #b9e5c8 52%, #467b66 65%, #8ad3b1 78%, #e1ffe9 84%, #65a68d 94%, #386e5a); mask-image: radial-gradient(ellipse, transparent 0 41%, #000 42% 74%, transparent 76%); box-shadow: inset 0 0 24px 4px #dcffe78c, inset 0 -18px 25px #234e42; }
+    .glass-ring::after { content: ""; position: absolute; inset: 13%; border: 2px solid #e1ffe5a1; border-radius: 50%; box-shadow: 0 0 16px #aeebcb67, inset 0 0 15px #426951; }
+    .glass-ring.back { width: min(70%, 302px); transform: translate(-42%,-41%) rotate(17deg); opacity: .52; filter: saturate(.8); }
+    .dashboard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(235px, .43fr); gap: 23px; margin-top: 31px; align-items: start; }
+    .dashboard.single { grid-template-columns: minmax(0, 1fr); }
+    .section-head { display: flex; min-height: 58px; gap: 12px; justify-content: space-between; align-items: start; margin-bottom: 11px; }
+    .section-head h2, .view-head h1 { margin: 0; color: var(--ink); letter-spacing: -.045em; line-height: 1.25; }
+    .section-head h2 { font-size: 23px; }
+    .section-head p, .view-head p { margin: 5px 0 0; color: var(--muted); font-size: 13px; word-break: keep-all; }
+    .text-link { display: inline-flex; align-items: center; gap: 5px; flex: 0 0 auto; color: var(--accent); font-size: 12px; font-weight: 650; padding: 5px 1px; }
+    .text-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+    .text-link .icon { width: 14px; height: 14px; }
+    .project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .project-card { --tone: #ade7cf; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; min-height: 182px; text-align: left; position: relative; overflow: hidden; padding: 16px 17px 15px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel); box-shadow: inset 0 1px #ffffff08; transition: background .18s, border-color .18s, transform .18s; }
+    .project-card:hover { transform: translateY(-2px); border-color: var(--accent-line); background: var(--panel-hover); }
+    .project-card::after { content: ""; pointer-events: none; position: absolute; width: 120px; height: 105px; top: -32px; right: -32px; opacity: .10; background: radial-gradient(ellipse, var(--tone), transparent 72%); }
+    .project-top { display: flex; align-items: center; gap: 9px; }
+    .project-icon { width: 36px; height: 36px; display: grid; flex: 0 0 auto; place-items: center; border-radius: 10px; background: var(--tone); color: #172a24; box-shadow: inset 0 1px 1px #ffffff50; }
+    .project-icon .icon { width: 19px; height: 19px; }
+    .project-kind { color: var(--muted); font-size: 11px; }
+    .project-arrow { margin-left: auto; color: var(--muted); width: 16px; }
+    .project-card h3 { font-size: 18px; line-height: 1.3; margin: 12px 0 4px; letter-spacing: -.035em; overflow-wrap: anywhere; }
+    .project-card p { font-size: 12px; margin: 0; color: var(--muted); word-break: keep-all; line-height: 1.65; }
+    .tags { display: flex; flex-wrap: wrap; gap: 5px; margin: 13px 0 0; }
+    .tag { display: inline-block; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--line); background: var(--soft); color: var(--muted); font-size: 10px; }
+    .surface { border: 1px solid var(--line); border-radius: 16px; background: var(--panel); box-shadow: inset 0 1px #ffffff08; }
+    .journal-list { list-style: none; padding: 0; margin: 0; }
+    .journal-list li + li { border-top: 1px solid var(--line); }
+    .journal-item { padding: 16px; display: flex; align-items: center; gap: 7px; transition: background .18s; }
+    .journal-item:hover { background: var(--panel-hover); }
+    .journal-list li:first-child .journal-item { border-radius: 15px 15px 0 0; }
+    .journal-list li:last-child .journal-item { border-radius: 0 0 15px 15px; }
+    .journal-list li:only-child .journal-item { border-radius: 15px; }
+    .journal-item .journal-copy { min-width: 0; flex: 1; }
+    .journal-item .icon { width: 15px; color: var(--quiet); }
+    .journal-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; color: var(--quiet); font-size: 11px; }
+    .journal-meta span { color: var(--accent); font-weight: 650; }
+    time { font-family: var(--mono); }
+    .journal-item h3 { margin: 5px 0 3px; font-size: 14px; letter-spacing: -.025em; overflow-wrap: anywhere; word-break: keep-all; }
+    .journal-item p { color: var(--muted); margin: 0; font-size: 12px; line-height: 1.6; word-break: keep-all; overflow-wrap: anywhere; }
+    .read-more { display: flex; margin-top: 9px; }
+    .topic-panel { margin-top: 14px; padding: 15px 16px 16px; }
+    .topic-panel h3 { margin: 0 0 10px; font-size: 13px; }
+    .topic-list, .filters { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; color: var(--muted); background: var(--soft); font-size: 12px; }
+    .chip:hover, .chip[aria-pressed="true"] { color: var(--accent); background: var(--selected); border-color: var(--accent-line); }
+    .view-head { margin: 12px 0 23px; }
+    .view-head h1 { font-size: 38px; }
+    .filters { margin: 0 0 16px; }
+    .section-stack + .section-stack { margin-top: 27px; }
+    .empty, .about-panel { padding: 24px; }
+    .empty p, .about-panel p { color: var(--muted); margin-block: 8px 16px; }
+    .about-panel { max-width: 760px; }
+    .about-panel h2 { font-size: 22px; margin: 0; }
+    .footer { display: flex; justify-content: space-between; gap: 12px; align-items: center; border-top: 1px solid var(--line); color: var(--quiet); font-size: 11px; padding: 15px 0 23px; margin-top: 29px; }
+    .footer a { white-space: nowrap; }
+    .footer a:hover { color: var(--ink); text-decoration: underline; }
+    dialog { color: var(--ink); border: 1px solid var(--line); border-radius: 19px; padding: 0; width: min(700px, calc(100% - 28px)); max-height: calc(100dvh - 28px); background: var(--panel); box-shadow: 0 25px 90px #0711128a; }
+    dialog::backdrop { background: #081414b0; backdrop-filter: blur(6px); }
+    .dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 13px 20px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); z-index: 1; }
+    .dialog-head h2 { font-size: 16px; margin: 0; }
+    .detail-content, .writer-content { padding: 22px 24px 27px; }
+    .detail-content h2 { font-size: clamp(25px, 5vw, 37px); letter-spacing: -.04em; line-height: 1.23; margin: 9px 0 9px; overflow-wrap: anywhere; }
+    .detail-content h3 { font-size: 16px; margin: 20px 0 4px; }
+    .detail-content p { color: var(--muted); margin: 0 0 10px; white-space: pre-wrap; overflow-wrap: anywhere; word-break: keep-all; }
+    .detail-content .summary { font-size: 16px; }
+    .detail-content .tags { margin: 12px 0; }
+    .detail-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 15px; }
+    .detail-content .body-text { white-space: pre-wrap; margin-top: 14px; line-height: 1.86; }
+    .writer-content > p { margin: 0 0 14px; color: var(--muted); font-size: 13px; }
+    .writer-list { margin-bottom: 19px; padding: 0 0 14px; border-bottom: 1px solid var(--line); }
+    .writer-list strong { font-size: 13px; }
+    .writer-list .entry { display: flex; align-items: center; gap: 7px; margin-top: 8px; }
+    .entry span { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 13px; }
+    .entry small { display: inline-block; color: var(--accent); margin-left: 5px; }
+    .entry .btn { min-height: 32px; padding: 3px 8px; font-size: 12px; }
+    .writer-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 11px; }
+    .writer-form label { display: grid; gap: 4px; font-size: 13px; }
+    .writer-form input, .writer-form select, .writer-form textarea { border: 1px solid var(--line); background: var(--field); color: var(--ink); padding: 8px 9px; width: 100%; border-radius: 9px; min-width: 0; }
+    .writer-form textarea { resize: vertical; min-height: 112px; }
+    .full { grid-column: 1 / -1; }
+    .writer-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .writer-message { min-height: 1.4em; margin: 0; color: var(--accent); font-size: 12px; }
+    .writer-message.error { color: var(--danger); }
+    .app-alert { position: fixed; z-index: 8; bottom: 18px; right: 18px; padding: 9px 14px; border-radius: 10px; color: var(--accent-ink); background: var(--accent); box-shadow: var(--shadow); font-size: 13px; }
+    @media (min-width: 1500px) {
+      .content { padding-top: 38px; }
+      .hero { min-height: 318px; }
+      .project-card { min-height: 188px; }
+    }
+    @media (max-width: 1160px) {
+      .shell { grid-template-columns: 185px minmax(0, 1fr); }
+      .side { padding-inline: 13px; }
+      .content, .top-inner { padding-inline: 24px; }
+      .dashboard { gap: 15px; grid-template-columns: minmax(0, 1fr) minmax(214px, .52fr); }
+      .project-card { padding-inline: 13px; }
+    }
+    @media (max-width: 940px) {
+      .shell { grid-template-columns: 156px minmax(0, 1fr); }
+      .side { padding-inline: 9px; }
+      .brand { gap: 7px; margin-left: 3px; }
+      .brand strong { font-size: 14px; }
+      .brand-mark { height: 32px; width: 32px; }
+      .dashboard { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+      .dashboard > aside { display: grid; grid-template-columns: minmax(0, 1fr) 195px; gap: 15px; align-items: start; }
+      .topic-panel { margin-top: 0; }
+      .hero-copy { padding-left: 28px; }
+    }
+    @media (max-width: 680px) {
+      html { scroll-padding-top: 82px; }
+      .shell { display: block; }
+      .side { position: fixed; inset: auto 0 0; z-index: 4; padding: 4px 8px max(4px, env(safe-area-inset-bottom)); height: auto; border-right: 0; border-top: 1px solid var(--line); background: var(--shell); backdrop-filter: blur(18px); }
+      .side .brand, .side .nav-label, .side-bottom, .nav-count, .top-context { display: none; }
+      .nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; }
+      .nav-link { flex-direction: column; gap: 3px; padding: 6px 1px; font-size: 11px; }
+      .nav-link .icon { width: 17px; height: 17px; }
+      .top-inner { min-height: 61px; padding-inline: 13px; gap: 7px; }
+      .top-brand { display: inline-grid; place-items: center; flex: 0 0 auto; margin-right: auto; }
+      .search { width: min(45vw, 260px); min-width: 0; }
+      .search kbd { display: none; }
+      .btn.icon-only, .btn.write { min-height: 37px; }
+      .btn.write { padding-inline: 8px; }
+      .btn.write .icon { width: 14px; }
+      .content { padding: 16px 13px 66px; }
+      .hero { min-height: 248px; border-radius: 17px; }
+      .hero-copy { padding: 24px 17px; max-width: 91%; }
+      .hero h1 { font-size: clamp(35px, 9vw, 46px); }
+      .hero p:not(.eyebrow) { font-size: 13px; }
+      .hero-art { opacity: .48; inset-inline-start: 40%; }
+      .dashboard { margin-top: 23px; }
+      .dashboard > aside { display: block; }
+      .topic-panel { margin-top: 13px; }
+      .section-head { min-height: auto; margin-bottom: 12px; align-items: center; }
+      .section-head h2 { font-size: 21px; }
+      .project-grid { gap: 8px; }
+      .project-card { min-height: 179px; padding: 11px 9px; border-radius: 12px; }
+      .project-kind { font-size: 10px; }
+      .project-top { gap: 5px; }
+      .project-icon { width: 28px; height: 28px; }
+      .project-icon .icon { width: 15px; }
+      .project-arrow { width: 12px; }
+      .project-card h3 { font-size: 16px; }
+      .project-card p { font-size: 11px; }
+      .detail-content, .writer-content { padding: 16px; }
+      .dialog-head { padding: 10px 13px; }
+      .footer { margin-top: 21px; padding-bottom: 14px; }
+      .app-alert { bottom: 70px; }
+    }
+    @media (max-width: 350px) {
+      .project-grid { grid-template-columns: minmax(0, 1fr); }
+      .search { width: 42vw; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#page-content">본문으로 이동</a>
+  <div class="shell">
+    <aside class="side" aria-label="둘러보기">
+      <a href="#home" class="brand">
+        <span class="brand-mark" data-icon="layers" aria-hidden="true"></span>
+        <span><strong>Portfolio Lab</strong><small>sangmin030310</small></span>
+      </a>
+      <span class="nav-label">둘러보기</span>
+      <nav class="nav" aria-label="주 메뉴">
+        <a href="#home" data-page="home" class="nav-link"><span data-icon="home"></span>홈</a>
+        <a href="#projects" data-page="projects" class="nav-link"><span data-icon="grid"></span>프로젝트<span class="nav-count" id="project-count"></span></a>
+        <a href="#journal" data-page="journal" class="nav-link"><span data-icon="book"></span>개발 기록<span class="nav-count" id="journal-count"></span></a>
+        <a href="#about" data-page="about" class="nav-link"><span data-icon="user"></span>소개</a>
+      </nav>
+      <div class="side-bottom">
+        <a class="github" href="https://github.com/sangmin030310" target="_blank" rel="noopener"><span data-icon="github"></span>GitHub<span class="external" data-icon="external"></span></a>
+        <div class="identity">
+          <span class="avatar" aria-hidden="true">SM</span>
+          <span><strong>권상민</strong><small>전주대학교 인공지능학과</small></span>
+        </div>
+      </div>
+    </aside>
+    <div class="main">
+      <header class="topbar">
+        <div class="top-inner">
+          <a href="#home" class="top-brand brand-mark" aria-label="Portfolio Lab 홈" data-icon="layers"></a>
+          <span id="top-context" class="top-context">홈</span>
+          <form class="search" aria-label="프로젝트와 글 검색" role="search">
+            <span data-icon="search"></span>
+            <label class="visually-hidden" for="search">프로젝트와 글 검색</label>
+            <input id="search" type="search" placeholder="프로젝트와 글 검색" autocomplete="off">
+            <kbd id="search-key" aria-hidden="true">/</kbd>
+            <button id="clear-search" type="button" class="search-clear" aria-label="검색 지우기" data-icon="x" hidden></button>
+          </form>
+          <button id="theme" class="btn icon-only" type="button" aria-label="라이트 모드로 전환" data-icon="sun"></button>
+          <button id="write" class="btn primary write" type="button"><span data-icon="pen"></span>글 쓰기</button>
+        </div>
+      </header>
+      <main class="content" id="page-content" tabindex="-1">
+        <div id="view"></div>
+        <noscript>프로젝트와 글을 보려면 브라우저에서 JavaScript를 켜주세요.</noscript>
+        <footer class="footer">
+          <span>© 2026 권상민 · Portfolio Lab</span>
+          <a href="https://github.com/sangmin030310/portfolio_lab" target="_blank" rel="noopener">사이트 저장소 <span aria-hidden="true">↗</span></a>
+        </footer>
+      </main>
+    </div>
+  </div>
+  <dialog id="detail" aria-labelledby="detail-title">
+    <div class="dialog-head">
+      <h2 id="detail-label">상세 보기</h2>
+      <button type="button" class="btn icon-only" data-close aria-label="상세 닫기" data-icon="x"></button>
+    </div>
+    <article id="detail-body" class="detail-content"></article>
+  </dialog>
+  <dialog id="writer" aria-labelledby="writer-title">
+    <div class="dialog-head">
+      <h2 id="writer-title">글 쓰기</h2>
+      <button type="button" class="btn icon-only" data-close aria-label="글쓰기 닫기" data-icon="x"></button>
+    </div>
+    <div class="writer-content">
+      <p>편집한 글은 이 브라우저에 저장됩니다. <strong>공개용 HTML</strong>에는 기존 글과 모든 임시 저장본이 포함됩니다. 게시할 준비가 되면 내려받은 파일을 GitHub의 <strong>portfolio_lab</strong>에 올리세요.</p>
+      <div class="writer-list" id="writer-list"></div>
+      <form class="writer-form" id="writer-form">
+        <strong class="full" id="form-title">새 글</strong>
+        <label class="full">제목<input name="title" required maxlength="100"></label>
+        <label>분류<select name="category"><option>개발 기록</option><option>학습 노트</option><option>회고</option></select></label>
+        <label>날짜<input name="date" type="date" required></label>
+        <label class="full">한 줄 소개<input name="summary" required maxlength="160"></label>
+        <label class="full">본문<textarea name="body" rows="6" required maxlength="20000" placeholder="작성한 내용대로 줄바꿈됩니다."></textarea></label>
+        <div class="full writer-buttons">
+          <button type="submit" class="btn primary"><span data-icon="check"></span>임시 저장</button>
+          <button type="button" class="btn" id="new-post">새 글</button>
+          <button type="button" class="btn" id="download"><span data-icon="download"></span>공개용 HTML 내려받기</button>
+        </div>
+        <p class="full writer-message" id="writer-message" role="status"></p>
+      </form>
+    </div>
+  </dialog>
+  <div id="app-alert" class="app-alert" role="status" hidden></div>
+
+  <!-- 개발 기록. 글쓰기에서 HTML을 내려받으면 이 데이터에 공개할 글이 포함됩니다. -->
+  <script type="application/json" id="journal-data">
+[
+  {
+    "id": "portfolio-lab-start",
+    "category": "개발 기록",
+    "date": "2026-11-20",
+    "title": "Portfolio Lab을 만들며",
+    "summary": "GitHub에 흩어져 있던 프로젝트를 한 페이지에 모으기 시작했습니다.",
+    "body": "GitHub에 여러 저장소로 나눠 올린 프로젝트를 한곳에서 살펴볼 수 있도록 이 페이지를 만들었습니다. 프로젝트 목록에서 짧은 설명을 읽고, 관심 있는 프로젝트를 클릭하면 배경과 목표까지 확인할 수 있습니다.\n\n여기에는 아직 진행 중인 작업과 개발하면서 고민한 내용도 기록하려고 합니다. 프로젝트 소개는 짧게 유지하고, 결정한 이유와 막혔던 부분은 개발 기록에 남기는 방식으로 운영할 계획입니다."
+  },
+  {
+    "id": "re-ai-document-flow",
+    "category": "개발 기록",
+    "date": "2026-11-12",
+    "title": "Re AI의 대화와 문서함 설계",
+    "summary": "분석 대화에서 작성한 요청서를 다시 찾기 쉽게 만드는 방법을 정리했습니다.",
+    "body": "Re AI는 기업이 산업폐기물과 부산물의 처리 및 재활용 경로를 알아보는 AI 서비스입니다. 대화에서 분석과 문서 작성이 이어지는데, 요청서를 찾으려면 대화 목록을 다시 열어야 하는 불편이 있었습니다.\n\n그래서 분석과 요청서 작성은 대화 화면에서 이어가고, 작성된 문서는 문서함에서 날짜와 함께 찾는 흐름을 구상했습니다. 여러 사용자가 접속하는 환경을 고려해 대화 기록과 문서를 각 계정에서 관리하는 것도 설계에 포함했습니다."
+  }
+]
+  </script>
+  <script>
+    "use strict";
+
+    const github = "https://github.com/sangmin030310";
+    // 새 프로젝트를 추가할 때는 이 목록에 항목을 추가합니다.
+    const projects = [
+      {
+        id: "last-order-2050", title: "2050: 마지막 발주", kind: "공모전 · 게임", icon: "game", tone: "#ebca9e",
+        summary: "물자와 시간이 부족한 도시에서 공급망을 복구하는 2D 스토리 게임.",
+        tags: ["Godot", "GDScript", "게임"],
+        sections: [
+          ["기획 배경", "2026 조달청 AI 게임·콘텐츠 공모전을 위해 2인 팀으로 개발 중인 2D 스토리 탐험 게임입니다. 공공조달에서 필요한 물자를 파악하고 확보하는 과정을 플레이로 경험할 수 있게 기획했습니다."],
+          ["게임 내용", "2050년, 폭우로 공급망이 끊긴 가상 도시 다온시. 플레이어는 조달이와 조달호를 조작해 병원의 긴급 요청을 조사하고 필요한 부품과 원자재를 확보합니다. 마지막에는 정수시설과 통신시설 중 어디에 물자를 먼저 보낼지 결정합니다."]
+        ]
+      },
+      {
+        id: "re-ai", title: "Re AI", kind: "부트캠프 · 경진대회", icon: "recycle", tone: "#a9e6c7",
+        summary: "산업폐기물과 부산물의 재활용 경로를 찾는 기업용 AI 에이전트.",
+        tags: ["Python", "FastAPI", "AI"],
+        sections: [
+          ["기획 배경", "Microsoft 주제로 진행한 AI 부트캠프 경진대회 프로젝트입니다. 현장에 남는 산업폐기물과 부산물을 품질과 규격에 맞는 재활용처에 연결하는 것을 목표로 합니다."],
+          ["서비스 구상", "사용자가 폐기물의 정보를 입력하면 성상과 품질을 식별하고, 재활용 경로와 업체 요구조건을 검토합니다. 비용과 탄소를 비교하고 관련 문서를 대화와 문서함에서 확인하는 흐름으로 설계했습니다."],
+          ["내가 맡은 부분", "대화형 화면과 대화 기록, 문서함 사용 흐름을 기획하고 구현했습니다. 팀 에이전트를 GitHub에서 통합하고 Azure에서 운영할 수 있도록 배포 환경도 검토했습니다."]
+        ]
+      },
+      {
+        id: "misplaced-book-detection", title: "도서관 오배열 도서 탐지", kind: "학교 · 프로젝트", icon: "books", tone: "#c3d5f4",
+        summary: "스마트폰으로 서가를 비춰 잘못 꽂힌 책의 위치를 찾는 프로젝트.",
+        tags: ["컴퓨터 비전", "도서관"],
+        sections: [
+          ["기획 배경", "전주대학교 도서관에서 책이 다른 위치에 꽂히면 목록에서 책을 찾더라도 서가에서 바로 발견하기 어렵습니다."],
+          ["프로젝트 목표", "스마트폰으로 서가를 비추면 잘못 꽂힌 책을 찾고, 그 위치를 화면에서 바로 확인할 수 있도록 하는 것을 목표로 합니다."]
+        ]
+      },
+      {
+        id: "strawberry-ripeness", title: "딸기 성숙도 식별", kind: "학교 · 프로젝트", icon: "scan", tone: "#ecc3cf",
+        summary: "이미지에서 딸기를 찾고 성숙 단계를 분류하는 영상 인식 프로젝트.",
+        tags: ["컴퓨터 비전", "객체 탐지"],
+        sections: [
+          ["기획 배경", "전주대학교 RISE 특성화 인재양성 프로그램에서 4인 팀으로 계획한 프로젝트입니다."],
+          ["프로젝트 목표", "이미지 속 딸기의 위치를 탐지하고 성숙 단계에 따라 분류하는 것을 목표로 합니다."]
+        ]
+      }
+    ];
+
+    const icons = {
+      layers: '<path d="m12 2 9 5-9 5-9-5 9-5Z"/><path d="m3 12 9 5 9-5M3 17l9 5 9-5"/>',
+      home: '<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',
+      grid: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+      book: '<rect x="5" y="3" width="15" height="18" rx="2"/><path d="M5 17h15M9 7h7m-7 4h5"/>',
+      user: '<circle cx="12" cy="8" r="4"/><path d="M5 21v-2a4 4 0 0 1 4-4h6a4 4 0 0 1 4 4v2"/>',
+      github: '<path d="M9 19c-4.3 1.3-4.3-2.1-6-2.5m12 5v-3.4a3 3 0 0 0-.8-2.3c2.7-.3 5.6-1.3 5.6-6a4.8 4.8 0 0 0-1.3-3.3 4.5 4.5 0 0 0-.1-3.3s-1-.3-3.4 1.3a12.6 12.6 0 0 0-6 0C6.7 2.9 5.6 3.2 5.6 3.2a4.5 4.5 0 0 0-.1 3.3 4.8 4.8 0 0 0-1.3 3.3c0 4.7 2.9 5.7 5.6 6a3 3 0 0 0-.8 2.3v3.4"/>',
+      external: '<path d="M7 17 17 7M7 7h10v10"/>',
+      search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>',
+      x: '<path d="m6 6 12 12M18 6 6 18"/>',
+      sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',
+      moon: '<path d="M20.8 14a8.9 8.9 0 0 1-10.9-10.8A9 9 0 1 0 20.8 14Z"/>',
+      pen: '<path d="M12 20h8M15.5 4.5a2 2 0 0 1 3 3L9 17l-4 1 1-4Z"/>',
+      arrow: '<path d="M4 12h15m-6-6 6 6-6 6"/>',
+      game: '<path d="M6 7h12a3 3 0 0 1 2.9 2.3l1 4.9a2.3 2.3 0 0 1-3.9 2.1L15.5 14h-7L6 16.3a2.3 2.3 0 0 1-3.9-2.1l1-4.9A3 3 0 0 1 6 7Z"/><path d="M7 9v4m-2-2h4m6 0h.01m3 1h.01"/>',
+      recycle: '<path d="m8 6 1.8-3a2.1 2.1 0 0 1 3.6 0L16 7m0-4v4h-4m7 3 2.1 3.7a2 2 0 0 1-1.7 3H15m3-3-3 3 3 3m-7-3H5a2 2 0 0 1-1.7-3L6 9m-4 2 4-2 1 4"/>',
+      books: '<path d="M4 5h4v14H4zm4-2h4v16H8zm4 3 4-1 4 13-4 1zM3 21h18"/>',
+      scan: '<path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="3"/>',
+      check: '<path d="m5 12 4 4L19 6"/>',
+      download: '<path d="M12 3v12m-5-5 5 5 5-5M5 16v4h14v-4"/>',
+      link: '<path d="M10 13.5a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1.6 1.6M14 10.5a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1.6-1.6"/>'
+    };
+    const icon = (name, extra = "") => `<svg class="icon ${extra}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${icons[name] || ""}</svg>`;
+    const escapeHTML = value => String(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+    })[character]);
+    const $ = selector => document.querySelector(selector);
+    const view = $("#view");
+    const search = $("#search");
+    const detail = $("#detail");
+    const writer = $("#writer");
+    const form = $("#writer-form");
+    const publicPosts = JSON.parse($("#journal-data").textContent);
+    const pages = { home: "홈", projects: "프로젝트", journal: "개발 기록", about: "소개" };
+    const topics = ["AI", "컴퓨터 비전", "게임"];
+    const draftKey = "portfolio-lab:posts:v1";
+    let drafts = pendingDrafts();
+    let projectFilter = "";
+    let section = "home";
+    let editingId = null;
+    let formDirty = false;
+    let detailReturn = null;
+    let alertTimer;
+
+    function readStorage(key) {
+      try { return localStorage.getItem(key); } catch { return null; }
+    }
+
+    function loadDrafts() {
+      try {
+        const saved = JSON.parse(readStorage(draftKey) || "[]");
+        return Array.isArray(saved) ? saved : [];
+      } catch { return []; }
+    }
+
+    function pendingDrafts() {
+      // 이미 공개된 버전과 같은 임시본은 이 목록에서 제외합니다.
+      return loadDrafts().filter(draft => !publicPosts.some(post => post.id === draft.id &&
+        ["title", "category", "date", "summary", "body"].every(key => post[key] === draft[key])));
+    }
+
+    const sortPosts = posts => [...posts].sort((a, b) => b.date.localeCompare(a.date));
+    const tags = items => `<div class="tags">${items.map(item => `<span class="tag">${escapeHTML(item)}</span>`).join("")}</div>`;
+    const projectCards = items => `<div class="project-grid">${items.map(item => `
+      <a href="#project/${item.id}" class="project-card" style="--tone:${item.tone}">
+        <div>
+          <div class="project-top"><span class="project-icon">${icon(item.icon)}</span><span class="project-kind">${escapeHTML(item.kind)}</span>${icon("arrow", "project-arrow")}</div>
+          <h3>${escapeHTML(item.title)}</h3>
+          <p>${escapeHTML(item.summary)}</p>
+        </div>
+        ${tags(item.tags)}
+      </a>`).join("")}</div>`;
+    const journalMeta = post => `<div class="journal-meta"><span>${escapeHTML(post.category)}</span><time datetime="${escapeHTML(post.date)}">${escapeHTML(post.date.replaceAll("-", "."))}</time></div>`;
+    const journalList = items => `<ul class="surface journal-list">${items.map(post => `
+      <li><a href="#post/${escapeHTML(post.id)}" class="journal-item">
+        <div class="journal-copy">
+          ${journalMeta(post)}
+          <h3>${escapeHTML(post.title)}</h3>
+          <p>${escapeHTML(post.summary)}</p>
+        </div>${icon("arrow")}
+      </a></li>`).join("")}</ul>`;
+    const sectionHead = (title, caption = "", link = "") => `<div class="section-head">
+      <div><h2>${title}</h2>${caption ? `<p>${caption}</p>` : ""}</div>
+      ${link ? `<a class="text-link" href="#${link}">전체 보기 ${icon("arrow")}</a>` : ""}
+    </div>`;
+
+    function renderHome() {
+      return `
+        <section class="hero" aria-labelledby="home-title">
+          <div class="hero-art" aria-hidden="true">
+            <span class="orbit"></span><span class="orbit two"></span>
+            <span class="glass-ring back"></span><span class="glass-ring"></span>
+            <span class="star one"></span><span class="star two"></span><span class="star three"></span>
+          </div>
+          <div class="hero-copy">
+            <p class="eyebrow">SANGMIN KWON</p>
+            <h1 id="home-title">Portfolio Lab</h1>
+            <p>인공지능을 공부하며 만든 프로젝트와 개발 과정을 기록합니다.</p>
+            <div class="hero-actions">
+              <a class="btn primary" href="#projects">${icon("grid")} 프로젝트 둘러보기</a>
+              <a class="btn" href="#journal">${icon("book")} 개발 기록</a>
+            </div>
+          </div>
+        </section>
+        <div class="dashboard">
+          <section>
+            ${sectionHead("프로젝트", "만든 이유와 구현 내용을 모았습니다.", "projects")}
+            ${projectCards(projects)}
+          </section>
+          <aside>
+            <section>
+              ${sectionHead("최근 개발 기록", "", "journal")}
+              ${journalList(sortPosts(publicPosts).slice(0, 3))}
+            </section>
+            <section class="surface topic-panel">
+              <h3>주제로 찾아보기</h3>
+              <div class="topic-list">${topics.map(topic => `<a href="#projects" data-topic="${topic}" class="chip">${topic}</a>`).join("")}</div>
+            </section>
+          </aside>
+        </div>`;
+    }
+
+    function renderProjects() {
+      const items = projectFilter ? projects.filter(item => item.tags.includes(projectFilter)) : projects;
+      return `<header class="view-head"><h1>프로젝트</h1><p>제목을 누르면 프로젝트의 배경과 자세한 내용을 볼 수 있습니다.</p></header>
+        <div class="filters" role="group" aria-label="프로젝트 주제">${["", ...topics].map(topic => `<button type="button" class="chip" data-topic="${topic}" aria-pressed="${topic === projectFilter}">${topic || "전체"}</button>`).join("")}</div>
+        ${projectCards(items)}`;
+    }
+
+    function renderJournal() {
+      return `<header class="view-head"><h1>개발 기록</h1><p>프로젝트에서 고민한 부분과 공부한 내용을 정리합니다.</p></header>${journalList(sortPosts(publicPosts))}`;
+    }
+
+    function renderAbout() {
+      return `<header class="view-head"><h1>소개</h1></header>
+        <section class="surface about-panel">
+          <h2>권상민</h2>
+          <p>전주대학교 인공지능학과에서 공부하고 있습니다. AI 서비스 기획과 데이터 분석에 관심이 있고, 팀 프로젝트에서 기획한 기능을 실제 화면과 서비스로 구현해 보고 있습니다.</p>
+          <a class="btn" href="${github}" target="_blank" rel="noopener">${icon("github")} GitHub 프로필 ${icon("external")}</a>
+        </section>`;
+    }
+
+    function renderSearch(query) {
+      const terms = query.toLocaleLowerCase().split(/\s+/);
+      const match = values => {
+        const haystack = values.join(" ").toLocaleLowerCase();
+        return terms.every(term => haystack.includes(term));
+      };
+      const items = projects.filter(item => match([item.title, item.id, item.summary, item.kind, ...item.tags, ...item.sections.flat()]));
+      const posts = sortPosts(publicPosts).filter(post => match([post.title, post.category, post.summary, post.body]));
+      const total = items.length + posts.length;
+      return `<header class="view-head"><h1>검색 결과</h1><p role="status">‘${escapeHTML(query)}’ 검색 결과 ${total}건</p></header>
+        ${items.length ? `<section class="section-stack">${sectionHead("프로젝트")}${projectCards(items)}</section>` : ""}
+        ${posts.length ? `<section class="section-stack">${sectionHead("개발 기록")}${journalList(posts)}</section>` : ""}
+        ${total ? "" : '<section class="surface empty"><strong>검색 결과가 없습니다.</strong><p>프로젝트 이름, 기술, 글 제목으로 검색해 보세요.</p><button class="btn" type="button" data-clear>검색 지우기</button></section>'}`;
+    }
+
+    function renderPage() {
+      const query = search.value.trim();
+      $("#clear-search").hidden = !search.value;
+      $("#search-key").hidden = !!search.value;
+      $("#top-context").textContent = query ? "검색" : pages[section];
+      document.querySelectorAll("[data-page]").forEach(link => {
+        if (link.dataset.page === section && !query) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      });
+      view.innerHTML = query ? renderSearch(query) : ({
+        home: renderHome, projects: renderProjects, journal: renderJournal, about: renderAbout
+      })[section]();
+    }
+
+    function renderDetail(type, id) {
+      const project = type === "project";
+      const item = (project ? projects : publicPosts).find(entry => entry.id === id);
+      if (!item) {
+        replaceHash(project ? "projects" : "journal");
+        applyRoute();
+        announce("해당 항목을 찾을 수 없습니다.");
+        return;
+      }
+      $("#detail-label").textContent = project ? "프로젝트" : "개발 기록";
+      $("#detail-body").innerHTML = project ? `
+        <div class="project-top"><span class="project-icon" style="--tone:${item.tone}">${icon(item.icon)}</span><span class="project-kind">${escapeHTML(item.kind)}</span></div>
+        <h2 id="detail-title">${escapeHTML(item.title)}</h2>
+        <p class="summary">${escapeHTML(item.summary)}</p>
+        ${tags(item.tags)}
+        ${item.sections.map(([title, body]) => `<h3>${escapeHTML(title)}</h3><p>${escapeHTML(body)}</p>`).join("")}
+        <div class="detail-actions">
+          <a class="btn primary" href="${github}/${item.id}" target="_blank" rel="noopener">${icon("github")} GitHub 저장소 ${icon("external")}</a>
+          <button class="btn" type="button" data-copy>${icon("link")} 링크 복사</button>
+        </div>` : `
+        ${journalMeta(item)}
+        <h2 id="detail-title">${escapeHTML(item.title)}</h2>
+        <p class="summary">${escapeHTML(item.summary)}</p>
+        <p class="body-text">${escapeHTML(item.body)}</p>
+        <div class="detail-actions"><button class="btn" type="button" data-copy>${icon("link")} 링크 복사</button></div>`;
+      if (!detail.open) detail.showModal();
+      detail.scrollTop = 0;
+    }
+
+    function replaceHash(hash) {
+      history.replaceState(null, "", "#" + hash);
+    }
+
+    function applyRoute() {
+      const [route, id] = location.hash.slice(1).split("/");
+      if (route === "page-content") return;
+      if ((route === "project" || route === "post") && id) {
+        if (!view.childElementCount) {
+          section = route === "project" ? "projects" : "journal";
+          renderPage();
+        }
+        renderDetail(route, id);
+        return;
+      }
+      const next = Object.hasOwn(pages, route) ? route : "home";
+      const changed = next !== section;
+      const hadDetail = detail.open;
+      if (hadDetail) detail.close();
+      if (changed) search.value = "";
+      section = next;
+      if (!hadDetail || changed) renderPage();
+      if (changed) window.scrollTo(0, 0);
+      if (hadDetail && detailReturn?.isConnected) detailReturn.focus({ preventScroll: true });
+    }
+
+    function closeDetail() {
+      if (history.state?.portfolioDetail) {
+        history.back();
+        return;
+      }
+      replaceHash(section);
+      applyRoute();
+    }
+
+    function clearSearch() {
+      search.value = "";
+      renderPage();
+      search.focus();
+    }
+
+    function applyTheme(theme) {
+      document.documentElement.dataset.theme = theme;
+      const dark = theme === "dark";
+      $("#theme").innerHTML = icon(dark ? "sun" : "moon");
+      $("#theme").setAttribute("aria-label", dark ? "라이트 모드로 전환" : "다크 모드로 전환");
+    }
+
+    function announce(message) {
+      const alert = $("#app-alert");
+      alert.textContent = message;
+      alert.hidden = false;
+      clearTimeout(alertTimer);
+      alertTimer = setTimeout(() => { alert.hidden = true; }, 3200);
+    }
+
+    async function copyLink(button) {
+      try {
+        await navigator.clipboard.writeText(location.href);
+        button.textContent = "링크 복사 완료";
+      } catch {
+        window.prompt("이 주소를 복사하세요.", location.href);
+      }
+    }
+
+    function mergedPosts() {
+      const entries = new Map(publicPosts.map(post => [post.id, post]));
+      drafts.forEach(draft => entries.set(draft.id, draft));
+      return sortPosts(entries.values());
+    }
+
+    function showWriterList() {
+      const pending = new Set(drafts.map(post => post.id));
+      $("#writer-list").innerHTML = `<strong>글 목록 · 임시 저장 ${drafts.length}개</strong>` + mergedPosts().map(post => {
+        const id = escapeHTML(post.id);
+        const draft = pending.has(post.id);
+        return `<div class="entry"><span>${escapeHTML(post.title)}${draft ? "<small>임시 저장</small>" : ""}</span>
+          <button type="button" class="btn" data-edit="${id}" aria-label="${escapeHTML(post.title)} 수정">수정</button>
+          ${draft ? `<button type="button" class="btn" data-remove="${id}" aria-label="${escapeHTML(post.title)} 임시본 삭제">삭제</button>` : ""}
+        </div>`;
+      }).join("");
+      $("#download").disabled = !drafts.length;
+    }
+
+    function today() {
+      const now = new Date();
+      return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    }
+
+    function setWriterMessage(message, error = false) {
+      $("#writer-message").textContent = message;
+      $("#writer-message").classList.toggle("error", error);
+    }
+
+    function resetForm(post) {
+      form.reset();
+      editingId = post?.id ?? null;
+      $("#form-title").textContent = post ? "글 수정" : "새 글";
+      form.elements.date.value = post?.date ?? today();
+      for (const name of ["title", "category", "summary", "body"]) {
+        if (post) form.elements[name].value = post[name];
+      }
+      formDirty = false;
+      setWriterMessage("");
+    }
+
+    function saveDrafts(next) {
+      try { localStorage.setItem(draftKey, JSON.stringify(next)); }
+      catch {
+        setWriterMessage("이 브라우저에서 임시 저장을 사용할 수 없습니다. 브라우저 저장 설정을 확인해 주세요.", true);
+        return false;
+      }
+      drafts = next;
+      showWriterList();
+      return true;
+    }
+
+    function exportHTML() {
+      if (formDirty) {
+        setWriterMessage("작성 중인 내용을 먼저 임시 저장해 주세요.", true);
+        return;
+      }
+      const page = document.documentElement.cloneNode(true);
+      const clean = selector => page.querySelector(selector);
+      const publicData = JSON.stringify(mergedPosts(), null, 2).replaceAll("<", "\\u003c");
+      page.dataset.theme = "dark";
+      clean("#journal-data").textContent = "\n" + publicData + "\n";
+      clean("#view").replaceChildren();
+      clean("#detail-body").replaceChildren();
+      clean("#writer-list").replaceChildren();
+      clean("#writer-message").replaceChildren();
+      clean("#form-title").textContent = "새 글";
+      clean("#app-alert").replaceChildren();
+      clean("#app-alert").hidden = true;
+      page.querySelectorAll("dialog").forEach(item => item.removeAttribute("open"));
+      const file = new Blob(["<!doctype html>\n", page.outerHTML], { type: "text/html;charset=utf-8" });
+      const url = URL.createObjectURL(file);
+      const anchor = document.createElement("a");
+      anchor.href = url;
+      anchor.download = "index.html";
+      anchor.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setWriterMessage("index.html을 내려받았습니다. 공개하려면 저장소의 index.html을 이 파일로 바꾸세요.");
+    }
+
+    function discardUnsaved() {
+      return !formDirty || window.confirm("임시 저장하지 않은 변경 내용을 버릴까요?");
+    }
+
+    document.querySelectorAll("[data-icon]").forEach(element => { element.innerHTML = icon(element.dataset.icon); });
+    $("#project-count").textContent = projects.length;
+    $("#journal-count").textContent = publicPosts.length;
+    applyTheme(readStorage("portfolio-lab:theme") === "light" ? "light" : "dark");
+    applyRoute();
+
+    window.addEventListener("hashchange", applyRoute);
+    window.addEventListener("storage", event => {
+      if (event.key === draftKey && writer.open) {
+        drafts = pendingDrafts();
+        showWriterList();
+      }
+    });
+    document.querySelector(".search").addEventListener("submit", event => event.preventDefault());
+    search.addEventListener("input", renderPage);
+    $("#clear-search").addEventListener("click", clearSearch);
+    search.addEventListener("keydown", event => {
+      if (event.key === "Escape" && search.value) clearSearch();
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "/" && !writer.open && !detail.open && !event.isComposing &&
+          !event.ctrlKey && !event.metaKey && !event.altKey &&
+          !event.target.closest("input, textarea, select, [contenteditable]")) {
+        event.preventDefault();
+        search.focus();
+      }
+    });
+    document.addEventListener("click", event => {
+      const link = event.target.closest("a[href^='#']");
+      if (link && (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)) return;
+      if (link?.matches(".project-card, .journal-item")) {
+        event.preventDefault();
+        detailReturn = link;
+        history.pushState({ portfolioDetail: true }, "", link.hash);
+        applyRoute();
+        return;
+      }
+
+      const topic = event.target.closest("[data-topic]");
+      if (topic) {
+        projectFilter = topic.dataset.topic;
+        if (section === "projects" && !search.value) {
+          event.preventDefault();
+          renderPage();
+          view.querySelector('[aria-pressed="true"]')?.focus({ preventScroll: true });
+        }
+      } else if (link?.getAttribute("href") === "#projects") {
+        projectFilter = "";
+      }
+      if (link && Object.hasOwn(pages, link.hash.slice(1))) {
+        search.value = "";
+        if (link.hash === location.hash) renderPage();
+      }
+      if (event.target.closest("[data-clear]")) clearSearch();
+      if (event.target.closest("[data-copy]")) copyLink(event.target.closest("[data-copy]"));
+    });
+
+    $("#theme").addEventListener("click", () => {
+      const theme = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+      applyTheme(theme);
+      try { localStorage.setItem("portfolio-lab:theme", theme); } catch {}
+    });
+    detail.querySelector("[data-close]").addEventListener("click", closeDetail);
+    detail.addEventListener("cancel", event => { event.preventDefault(); closeDetail(); });
+    detail.addEventListener("click", event => { if (event.target === detail) closeDetail(); });
+
+    $("#write").addEventListener("click", () => {
+      drafts = pendingDrafts();
+      showWriterList();
+      resetForm();
+      writer.showModal();
+    });
+    writer.querySelector("[data-close]").addEventListener("click", () => { if (discardUnsaved()) writer.close(); });
+    writer.addEventListener("cancel", event => { if (!discardUnsaved()) event.preventDefault(); });
+    $("#new-post").addEventListener("click", () => {
+      if (discardUnsaved()) {
+        resetForm();
+        form.elements.title.focus();
+      }
+    });
+    $("#download").addEventListener("click", exportHTML);
+    form.addEventListener("input", () => { formDirty = true; setWriterMessage(""); });
+    form.addEventListener("submit", event => {
+      event.preventDefault();
+      const values = new FormData(form);
+      const post = Object.fromEntries(Array.from(values, ([key, value]) => [key, value.trim()]));
+      if (!post.title || !post.summary || !post.body) {
+        setWriterMessage("제목, 한 줄 소개, 본문을 모두 작성해 주세요.", true);
+        return;
+      }
+      post.id = editingId || "note-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+      if (saveDrafts([...pendingDrafts().filter(entry => entry.id !== post.id), post])) {
+        editingId = post.id;
+        formDirty = false;
+        $("#form-title").textContent = "글 수정";
+        setWriterMessage("임시 저장했습니다. 공개할 준비가 되면 HTML을 내려받으세요.");
+      }
+    });
+    $("#writer-list").addEventListener("click", event => {
+      const control = event.target.closest("button");
+      if (!control || !discardUnsaved()) return;
+      if (control.dataset.edit) {
+        resetForm(mergedPosts().find(post => post.id === control.dataset.edit));
+        form.elements.title.focus();
+      }
+      if (control.dataset.remove && window.confirm("이 글의 임시 저장본을 삭제할까요?")) {
+        if (saveDrafts(pendingDrafts().filter(post => post.id !== control.dataset.remove))) {
+          resetForm();
+          setWriterMessage("임시 저장본을 삭제했습니다.");
+        }
+      }
+    });
+  </script>
+</body>
+</html>
