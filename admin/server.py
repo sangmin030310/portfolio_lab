@@ -1,5 +1,5 @@
 """Single-owner Portfolio Lab studio. Bind only to loopback."""
-import base64, getpass, hashlib, json, os, re, secrets, threading, time, webbrowser
+import base64, getpass, hashlib, json, os, re, secrets, threading, time, webbrowser, sys, uuid
 from pathlib import Path
 from urllib.parse import urlencode, quote
 from contextlib import contextmanager
@@ -205,7 +205,7 @@ def connect(req:Request):
     with LOCK:
         meta=private_read("identity.json",{})
         if not meta.get("host"):
-            meta["host"]=secrets.token_hex(24);private_write("identity.json",meta)
+            meta["host"]="urn:uuid:"+str(uuid.uuid4());private_write("identity.json",meta)
         state=secrets.token_urlsafe(32);nonce=secrets.token_urlsafe(32);verifier=secrets.token_urlsafe(64)
         ATTEMPTS.clear()
         ATTEMPTS[state]={"sid":sid,"nonce":nonce,"verifier":verifier,"expires":now()+300,"client":meta.get("client"),"sub":meta.get("sub")}
@@ -304,10 +304,20 @@ def rewrite(req:Request,p:AIRequest):
     return {"text":raw,"proposal":proposal}
 
 if __name__=="__main__":
+    background="--background" in sys.argv
+    if os.name=="nt" and (not PASS or not GH):
+        try:
+            from keyring.backends.Windows import WinVaultKeyring
+            vault=WinVaultKeyring()
+            PASS=PASS or vault.get_password("PortfolioLab","admin") or ""
+            GH=GH or vault.get_password("PortfolioLab","github") or ""
+        except Exception:
+            if background: raise SystemExit("Windows credential store unavailable. Run setup_admin.bat.")
+    if background and (not PASS or not GH): raise SystemExit("Setup required. Run setup_admin.bat.")
     if not PASS:
         while len(PASS)<12: PASS=getpass.getpass("Studio admin password (at least 12 characters, input hidden): ")
     if not GH: GH=getpass.getpass("Fine-grained GitHub token for portfolio_lab (input hidden): ").strip()
     if not GH: raise SystemExit("GitHub token is required.")
     print("Portfolio Lab Studio: "+ORIGIN)
-    threading.Timer(1.5,lambda:webbrowser.open(ORIGIN)).start()
+    if not background: threading.Timer(1.5,lambda:webbrowser.open(ORIGIN)).start()
     uvicorn.run(app,host="127.0.0.1",port=8765,access_log=False)

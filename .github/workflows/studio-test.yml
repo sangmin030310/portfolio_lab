@@ -3,6 +3,8 @@ on:
   push:
     paths:
       - 'admin/**'
+      - 'app.js'
+      - 'setup_admin.bat'
       - '.github/workflows/studio-test.yml'
   workflow_dispatch:
 permissions:
@@ -18,3 +20,6 @@ jobs:
       - run: pip install -r admin/requirements.txt
       - run: python -m unittest discover -s admin -v
       - run: node --check admin/studio.js
+
+      - run: node --check app.js
+      - run: python -m py_compile admin/setup_windows.py admin/server.py
