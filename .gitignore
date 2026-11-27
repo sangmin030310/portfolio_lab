@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.sqlite3
+*.db
+admin/draft.json
+admin/identity.json
