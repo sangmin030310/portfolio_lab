@@ -315,7 +315,7 @@ if __name__=="__main__":
             if background: raise SystemExit("Windows credential store unavailable. Run setup_admin.bat.")
     if background and (not PASS or not GH): raise SystemExit("Setup required. Run setup_admin.bat.")
     if not PASS:
-        while len(PASS)<12: PASS=getpass.getpass("Studio admin password (at least 12 characters, input hidden): ")
+        while len(PASS)<10: PASS=getpass.getpass("Studio admin password (at least 10 characters, input hidden): ")
     if not GH: GH=getpass.getpass("Fine-grained GitHub token for portfolio_lab (input hidden): ").strip()
     if not GH: raise SystemExit("GitHub token is required.")
     print("Portfolio Lab Studio: "+ORIGIN)

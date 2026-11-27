@@ -15,9 +15,12 @@ print("Secrets are stored in Windows Credential Manager for your Windows account
 password=vault.get_password("PortfolioLab","admin")
 if not password:
     while True:
-        password=getpass.getpass("Create admin password (12+ characters): ")
-        if len(password)>=12 and password==getpass.getpass("Repeat password: "):break
-        print("Password must match and be at least 12 characters.")
+        password=getpass.getpass("Create admin password (10+ characters): ")
+        if len(password)<10:
+            print("Password must be at least 10 characters.")
+            continue
+        if password==getpass.getpass("Repeat password: "):break
+        print("Passwords do not match. Try again.")
 token=vault.get_password("PortfolioLab","github")
 if not token or input("Replace saved GitHub token? [y/N]: ").strip().lower()=="y":
     token=getpass.getpass("GitHub fine-grained token (hidden): ").strip()

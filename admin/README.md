@@ -11,7 +11,7 @@
    - Repository access: Only select repositories → portfolio_lab
    - Repository permissions: Contents → Read and write. Metadata: 자동 Read.
    - 필요한 기간만 설정합니다. 토큰은 공개 저장소, 채팅, HTML에 넣지 않습니다.
-4. start_admin.bat 실행. 터미널에서 12자 이상 관리자 비밀번호와 토큰을 입력합니다. 입력은 화면에 표시되지 않습니다. 두 값은 서버 프로세스 메모리에만 유지됩니다.
+4. start_admin.bat 실행. 터미널에서 10자 이상 관리자 비밀번호와 토큰을 입력합니다. 입력은 화면에 표시되지 않습니다. 두 값은 서버 프로세스 메모리에만 유지됩니다.
 5. 브라우저가 127.0.0.1:8765 를 엽니다. 관리자 비밀번호로 로그인합니다.
 6. Continue with ChatGPT → 공식 OpenAI 인증 화면에서 계정/워크스페이스를 선택하고 ChatGPT 플랜 사용에 동의합니다. 모델 목록이 표시된 뒤 요청합니다. 이 개인 로컬 연동은 OpenAI의 지원 대상과 사용 한도에 따릅니다. 로그인 성공만으로 AI 요청 성공을 보장하지 않습니다.
 7. 기록 선택/작성 → 작업 저장(자동 저장도 지원) → AI 수정 제안 → 전후 비교 → 편집기에 반영 → GitHub에 게시 → 공개 변경 확인.
