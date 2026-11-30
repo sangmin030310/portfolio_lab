@@ -49,4 +49,21 @@ class StudioTests(unittest.TestCase):
     def test_ai_not_connected(self):
         self.login();server.TOKENS.clear()
         self.assertEqual(self.c.get("/api/ai/models").status_code,401)
+    def test_chat_response(self):
+        import json
+        plain=server.parse_chat_response(json.dumps({"reply":"YOLO는 객체 탐지 방식입니다.","proposal":None}))
+        self.assertIsNone(plain["proposal"]);self.assertIn("YOLO",plain["reply"])
+        edited=server.parse_chat_response(json.dumps({"reply":"초안을 제안합니다.","proposal":{"title":"새 제목","body":"글","admin":True}}))
+        self.assertEqual(edited["proposal"],{"title":"새 제목","body":"글"})
+        self.assertIsNone(server.parse_chat_response('{"body":"unsolicited edit"}')["proposal"])
+    def test_chat_history_private(self):
+        self.assertEqual(self.c.get("/api/chat/test").status_code,401)
+        self.login()
+        p={"turns":[{"role":"user","content":"질문"},{"role":"assistant","content":"답변"}]}
+        self.assertEqual(self.c.post("/api/chat/test",json=p).status_code,403)
+        self.assertEqual(self.c.post("/api/chat/test",json=p,headers=self.headers).status_code,200)
+        self.assertEqual(len(self.c.get("/api/chat/test").json()),2)
+        self.assertEqual(self.c.get("/api/chat/another").json(),[])
+        self.assertEqual(self.c.post("/api/chat/test",json={"turns":[]},headers=self.headers).status_code,200)
+        self.assertEqual(self.c.get("/api/chat/test").json(),[])
 if __name__=="__main__":unittest.main()
