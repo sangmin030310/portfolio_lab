@@ -95,4 +95,7 @@ class StudioTests(unittest.TestCase):
             self.assertEqual(payload["reasoning"],{"effort":"high"})
             self.assertIn("네 개의 벽",payload["instructions"])
             self.assertNotIn("비공개 글",str(payload["input"]))
+            r=self.c.post("/api/ai/rewrite",json={"model":"test","instruction":"검토","current":{"title":"참고할 글"},"mode":"chat","include_current":True},headers=self.headers)
+            self.assertEqual(r.status_code,200);self.assertIsNone(r.json()["proposal"])
+            self.assertIn("참고할 글",str(call.call_args.kwargs["json"]["input"]))
 if __name__=="__main__":unittest.main()

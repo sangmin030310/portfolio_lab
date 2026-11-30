@@ -23,3 +23,26 @@
 .chat-first .chat-sidebar #chatList{max-height:64vh}.chat-first .chat-turn .bubble{max-width:min(100%,760px)}.chat-first .chat-turn.assistant .bubble{width:auto;min-width:30%}.chat-first .chat-turn.assistant .bubble{background:var(--paper);border:0;padding-left:0}.chat-first .chat-turn.user .bubble{max-width:80%}
 .attachments{display:flex;gap:7px;flex-wrap:wrap}.attachment{position:relative}.attachment img{width:65px;height:65px;object-fit:cover;border-radius:9px}.attachment button{position:absolute;top:0;right:0;margin:0!important;padding:1px 6px;font-size:12px}.chat-image{display:block;max-width:240px;max-height:220px;object-fit:contain;border-radius:8px;margin-top:8px}.prompt-toggle{display:flex;align-items:center;gap:8px}.prompt-toggle input{width:auto}.chat-compose-footer #attachLabel{margin:0;cursor:pointer;white-space:nowrap}
 @media(max-width:760px){#studio .studio-grid.chat-first{grid-template-columns:1fr}#studio .chat-first .ai-panel{grid-column:1/-1}#studio .chat-first #chat{height:50vh}.chat-first .chat-sidebar #chatList{max-height:180px}}
+
+/* Always-on GitHub editor and AI chat, even in read-only Chat mode. */
+body:has(#studio:not([hidden])) .wrap{width:calc(100% - 40px);max-width:1800px}
+#studio .page-head{padding-top:12px;padding-bottom:12px;margin:0 0 8px}
+#studio .page-head h1{font-size:27px;margin:3px 0}#studio .page-head p{margin:4px 0}
+#studio .studio-bar{margin:0 0 5px;padding:9px 14px}
+#studio #message{margin:4px 0;min-height:1.2em}
+#studio .workspace-modes{margin:6px 0 10px}
+#studio .studio-grid.side-by-side{grid-template-columns:minmax(165px,210px) minmax(0,1fr) minmax(0,1.08fr);align-items:start;gap:12px}
+#studio .side-by-side .ai-panel{position:sticky;top:78px;grid-column:auto;min-width:0}
+#studio .side-by-side .editor-pane{display:block;min-width:0}
+#studio .side-by-side .record-controls{display:block}
+.editor-tabs{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0 16px}
+.editor-tabs .btn{font-size:12px}
+#publishedPreview{overflow-wrap:anywhere}
+#publishedPreview img{max-width:100%;border-radius:8px}
+#studio .side-by-side #chat{height:clamp(230px,37vh,470px)}
+#studio .side-by-side .chat-sidebar #chatList{max-height:20vh}
+#studio .side-by-side .chat-sidebar #list{max-height:31vh;overflow:auto}
+#studio .side-by-side .chat-compose-footer{flex-wrap:wrap}
+#studio .side-by-side .chat-compose-footer .sub{flex:1}
+@media(max-width:1150px){#studio .studio-grid.side-by-side{grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}#studio .side-by-side .chat-sidebar{grid-column:1/-1}#studio .side-by-side .chat-sidebar #chatList,#studio .side-by-side .chat-sidebar #list{max-height:120px}#studio .side-by-side .chat-sidebar #list{display:flex;flex-wrap:wrap;gap:4px}#studio .side-by-side .chat-sidebar #list button{width:auto}#studio .side-by-side .chat-sidebar .record-controls{margin-top:6px}#studio .side-by-side .ai-panel{position:static}}
+@media(max-width:650px){body:has(#studio:not([hidden])) .wrap{width:calc(100% - 20px)}#studio .studio-grid.side-by-side{grid-template-columns:1fr}#studio .side-by-side .ai-panel{grid-column:1/-1}}

@@ -6,7 +6,7 @@ const today=()=>new Date().toLocaleDateString('sv-SE');
 const site='https://sangmin030310.github.io/portfolio_lab/';
 function initialTarget(){const q=new URLSearchParams(location.search);return {entry:q.get('entry'),profile:q.get('profile')==='1',newType:q.get('new')}}
 function rememberTarget(){const q=new URLSearchParams();if(isProfile)q.set('profile','1');else if(data.entries.some(e=>e.id===selected))q.set('entry',selected);else q.set('new',$('type').value);sessionStorage.setItem('portfolio-ai-return',q.toString())}
-let data=null,base='',revision='',publicData=null,selected=null,isProfile=false,proposal=null,proposalSource='',history=[],chatLoading=false,chatGeneration=0,threadId='',threads=[],mode='chat',attachments=[],attachmentBusy=false,dirty=false,timer=null,saving=false,busy=false,conflict=false,ready=false;
+let data=null,base='',revision='',publicData=null,selected=null,isProfile=false,proposal=null,proposalSource='',history=[],chatLoading=false,chatGeneration=0,threadId='',threads=[],mode='work',attachments=[],attachmentBusy=false,dirty=false,timer=null,saving=false,busy=false,conflict=false,ready=false;
 const entryKeys=['type','date','title','subtitle','body','tags','status','cover','link','video'];
 const pkeys={name:'pName',role:'pRole',school:'pSchool',headline:'pHeadline',intro:'pIntro',skills:'pSkills',github:'pGithub',email:'pEmail'};
 const say=t=>$('message').textContent=t;
@@ -38,7 +38,7 @@ function show(id=null,profile=false){
  if(profile)for(const [k,v] of Object.entries(pkeys))$(v).value=k==='skills'?data.profile.skills.join(', '):data.profile[k]||'';
  else {const e=data.entries.find(e=>e.id===id)||{type:'post',date:today(),tags:[]};for(const k of entryKeys)$(k).value=k==='tags'?(e.tags||[]).join(', '):e[k]||'';$('image').value='';$('delete').disabled=!id}
  const view=$('viewEntry');view.href=site+(profile?'#about':id?'#entry/'+encodeURIComponent(id):'#post');view.hidden=!profile&&!id;
- dirty=false;renderList();refreshPreview();updateContext();
+ dirty=false;renderList();refreshPreview();renderPublished();showEditorTab('draft');updateContext();
 }
 async function saveDraft(){
  if(!ready||saving||busy||conflict||!dirty)return;
@@ -54,15 +54,32 @@ async function switchTo(id,profile=false){
  show(id,profile)
 }
 function changed(){dirty=true;clearProposal();refreshPreview();updateContext();$('saveStatus').textContent='편집 중…';clearTimeout(timer);timer=setTimeout(saveDraft,800)}
+function renderPublished(){
+ const p=isProfile?publicData?.profile:publicData?.entries.find(e=>e.id===selected);
+ const pane=$('publishedPreview');pane.replaceChildren();
+ if(!p){$('publishedStatus').textContent='아직 GitHub에 공개되지 않은 새 기록입니다.';return}
+ $('publishedStatus').textContent='GitHub에서 읽어온 공개 원본 · 초안은 포함되지 않습니다.';
+ const heading=document.createElement('h2');heading.textContent=isProfile?p.headline:p.title;pane.append(heading);
+ const sub=document.createElement('p');sub.className='sub';sub.textContent=isProfile?(p.role||''):[p.date,p.status,p.subtitle].filter(Boolean).join(' · ');pane.append(sub);
+ const image=!isProfile?safeUrl(p.cover,true):null;
+ if(image){const img=document.createElement('img');img.src=image;img.alt='공개 대표 이미지';pane.append(img)}
+ const body=document.createElement('div');body.innerHTML=markdown(isProfile?p.intro:p.body);pane.append(body);
+}
+function showEditorTab(tab){
+ const pub=tab==='public';$('publishedPane').hidden=!pub;$('draftPane').hidden=pub;
+ for(const [id,on] of [['draftTab',!pub],['publicTab',pub]]){$(id).classList.toggle('primary',on);$(id).setAttribute('aria-pressed',String(on))}
+ if(pub)renderPublished()
+}
+$('draftTab').onclick=()=>showEditorTab('draft');$('publicTab').onclick=()=>showEditorTab('public');
 function updateContext(){
- $('chatContext').textContent=mode==='work'?'작업 대상 · '+(isProfile?'프로필':$('title').value||'새 기록'):'일반 대화 · 편집 내용 미전송';
+ $('chatContext').textContent=(mode==='work'?'수정 대상 · ':$('includeCurrent').checked?'참고 중 · ':'글 참고 안 함 · ')+(isProfile?'프로필':$('title').value||'새 기록');
 }
 function setMode(value){
  if(busy||saving)return;
- mode=value==='work'?'work':'chat';document.querySelector('.studio-grid').classList.toggle('chat-first',mode==='chat');
- document.querySelector('.studio-bar').hidden=mode==='chat';
+ mode=value==='work'?'work':'chat';
+ document.querySelector('.studio-bar').hidden=false;$('contextToggle').hidden=mode==='work';
  for(const [id,v] of [['chatMode','chat'],['workMode','work']]){$(id).classList.toggle('primary',mode===v);$(id).setAttribute('aria-pressed',String(mode===v))}
- $('modeNote').textContent=mode==='chat'?'일반 대화는 글을 변경하지 않습니다.':'선택한 글을 참고하고 수정안을 제안합니다.';
+ $('modeNote').textContent=mode==='chat'?'질문·검토만 합니다. 글 수정 제안은 Work에서 요청하세요.':'현재 글을 바탕으로 수정안을 만들고 게시할 수 있습니다.';
  clearProposal();updateContext();try{localStorage.setItem('portfolio-mode',mode)}catch{}
 }
 function chatKey(){return threadId}
@@ -105,7 +122,7 @@ function addTurn(role,content,context='',images=[]){history.push({role,content:c
 $('newChat').onclick=newThread;
 $('deleteChat').onclick=async()=>{if(!ready||busy||chatLoading||!confirm('현재 대화를 삭제할까요? 작성한 글은 유지됩니다.'))return;chatLoading=true;syncSend();try{await api('chat/'+encodeURIComponent(chatKey()),{turns:[]});history=[];await refreshThreads()}catch(e){say(e.message)}finally{chatLoading=false;syncSend()}await newThread()};
 $('chatSearch').oninput=renderThreads;
-$('chatMode').onclick=()=>setMode('chat');$('workMode').onclick=()=>setMode('work');
+$('chatMode').onclick=()=>setMode('chat');$('workMode').onclick=()=>setMode('work');$('includeCurrent').onchange=updateContext;
 $('chatSuggestions').onclick=e=>{const prompt=e.target.closest('[data-prompt]')?.dataset.prompt;if(prompt){$('instruction').value=prompt;$('instruction').focus()}};
 function renderAttachments(){
  $('attachments').replaceChildren();
@@ -139,7 +156,7 @@ async function start(){
   const [pub,draft]=await Promise.all([api('public'),api('draft')]);publicData=pub.data;data=draft?draft.data:clone(pub.data);base=draft?draft.base:pub.sha;revision=draft?.revision||'';conflict=false;ready=true;let target=initialTarget();if(!location.search){try{const saved=sessionStorage.getItem('portfolio-ai-return');if(saved){const q=new URLSearchParams(saved);target={entry:q.get('entry'),profile:q.get('profile')==='1',newType:q.get('new')};sessionStorage.removeItem('portfolio-ai-return')}}catch{}}if(target.profile)show(null,true);else if(Object.hasOwn(types,target.newType)){show(null);$('type').value=target.newType;refreshPreview()}else if(target.entry&&data.entries.some(e=>e.id===target.entry))show(target.entry);else{show(data.entries[0]?.id);if(target.entry)say('요청한 기록을 찾지 못했습니다. 목록에서 선택하세요.')}
   $('saveStatus').textContent=draft?'서버 초안 복구됨':'최신 공개본';
   if(base!==pub.sha)say('공개본이 다른 곳에서 변경되었습니다. 초안은 보존되며 게시 시 충돌 검사를 수행합니다.');
-  try{setMode(localStorage.getItem('portfolio-mode')||'chat')}catch{setMode('chat')}
+  try{setMode(localStorage.getItem('portfolio-mode')||'work')}catch{setMode('work')}
   await refreshThreads();let remembered='';try{remembered=sessionStorage.getItem('portfolio-thread')||''}catch{};await openThread(threads.some(t=>t.id===remembered)?remembered:threads[0]?.id||('thread-'+crypto.randomUUID().replaceAll('-','')));await refreshAI();
  }catch(e){say(e.message)}
 }
@@ -155,14 +172,14 @@ document.querySelector('.writing-tools').onclick=e=>{const k=e.target.closest('[
 $('backup').onclick=()=>{if(!data)return;const copy=clone(data);const current=formValue();if(validForm(current)){if(isProfile)copy.profile=current;else{const i=copy.entries.findIndex(e=>e.id===selected);if(i<0)copy.entries.push(current);else copy.entries[i]=current}}downloadFile('portfolio-backup.json',JSON.stringify(copy,null,2))};
 $('reload').onclick=async()=>{if(!ready||saving||busy)return;try{const latest=await api('public');if(!confirm('최신 공개본으로 작업을 바꿀까요? 기존 초안은 JSON 백업 후 진행하세요.'))return;const d=await api('draft',{data:latest.data,base:latest.sha,revision});data=d.data;base=d.base;revision=d.revision;publicData=clone(latest.data);conflict=false;show(data.entries[0]?.id);say('최신 공개본을 불러왔습니다.')}catch(e){say(e.message)}};
 $('history').onclick=async()=>{try{$('versions').replaceChildren();for(const h of await api('history')){const box=document.createElement('div');box.className='version';const t=document.createElement('p');t.textContent=h.date.slice(0,10)+' · '+h.message;const b=document.createElement('button');b.className='btn';b.textContent='이 버전 복구';b.onclick=async()=>{if(saving||busy||!confirm('선택한 버전을 초안으로 복구할까요? 현재 초안은 먼저 백업하세요.'))return;try{const [old,latest]=await Promise.all([api('history/'+h.sha),api('public')]);const d=await api('draft',{data:old.data,base:latest.sha,revision});data=d.data;base=d.base;revision=d.revision;publicData=latest.data;show(data.entries[0]?.id);say('이전 버전을 초안으로 복구했습니다. 확인 후 게시하세요.')}catch(e){say(e.message)}};box.append(t,b);$('versions').append(box)}}catch(e){say(e.message)}};
-$('publish').onclick=async()=>{if(!ready||saving||busy)return;if(dirty)await saveDraft();if(dirty||conflict){say('미저장 변경 또는 충돌을 먼저 해결하세요.');return}busy=true;$('publish').disabled=true;try{const latest=await api('public');if(latest.sha!==base)throw Error('공개 원본이 변경됐습니다. 초안을 백업하고 최신 공개본과 비교하세요.');const old=new Map(latest.data.entries.map(e=>[e.id,e])),next=new Map(data.entries.map(e=>[e.id,e]));const changed=[...next].filter(([id,e])=>JSON.stringify(old.get(id))!==JSON.stringify(e)).map(([id,e])=>(old.has(id)?'수정: ':'추가: ')+e.title);for(const [id,e] of old)if(!next.has(id))changed.push('삭제: '+e.title);if(JSON.stringify(latest.data.profile)!==JSON.stringify(data.profile))changed.push('프로필 변경');if(!changed.length){say('공개할 변경이 없습니다.');return}if(!confirm('다음 변경을 인터넷에 공개합니다. 개인정보 및 저작권을 확인했나요?\n\n'+changed.join('\n')))return;const d=await api('publish',{data,base,revision,confirm:true});base=d.sha;revision=d.revision||revision;publicData=clone(data);$('saveStatus').textContent='GitHub 저장 완료';say((d.warning||'GitHub 커밋 완료. Pages 배포가 끝나면 공개 사이트에 반영됩니다.')+(d.commit?' · '+d.commit.slice(0,7):''))}catch(e){say(e.message)}finally{busy=false;$('publish').disabled=false;if(dirty){clearTimeout(timer);timer=setTimeout(saveDraft,800)}}};
+$('publish').onclick=async()=>{if(!ready||saving||busy)return;if(dirty)await saveDraft();if(dirty||conflict){say('미저장 변경 또는 충돌을 먼저 해결하세요.');return}busy=true;$('publish').disabled=true;try{const latest=await api('public');if(latest.sha!==base)throw Error('공개 원본이 변경됐습니다. 초안을 백업하고 최신 공개본과 비교하세요.');const old=new Map(latest.data.entries.map(e=>[e.id,e])),next=new Map(data.entries.map(e=>[e.id,e]));const changed=[...next].filter(([id,e])=>JSON.stringify(old.get(id))!==JSON.stringify(e)).map(([id,e])=>(old.has(id)?'수정: ':'추가: ')+e.title);for(const [id,e] of old)if(!next.has(id))changed.push('삭제: '+e.title);if(JSON.stringify(latest.data.profile)!==JSON.stringify(data.profile))changed.push('프로필 변경');if(!changed.length){say('공개할 변경이 없습니다.');return}if(!confirm('다음 변경을 인터넷에 공개합니다. 개인정보 및 저작권을 확인했나요?\n\n'+changed.join('\n')))return;const d=await api('publish',{data,base,revision,confirm:true});base=d.sha;revision=d.revision||revision;publicData=clone(data);renderPublished();$('saveStatus').textContent='GitHub 저장 완료';say((d.warning||'GitHub 커밋 완료. Pages 배포가 끝나면 공개 사이트에 반영됩니다.')+(d.commit?' · '+d.commit.slice(0,7):''))}catch(e){say(e.message)}finally{busy=false;$('publish').disabled=false;if(dirty){clearTimeout(timer);timer=setTimeout(saveDraft,800)}}};
 $('connect').onclick=async()=>{if(dirty)await saveDraft();if(dirty){say('계정을 연결하기 전에 현재 글을 저장하세요. 빈 새 글은 목록에서 다른 글을 선택한 뒤 연결하세요.');return}try{rememberTarget();const r=await api('ai/connect',{});window.location.href=r.url}catch(e){say(e.message)}};
 $('disconnect').onclick=async()=>{try{const r=await api('ai/disconnect',{});await refreshAI();say(r.warning||'ChatGPT 연결을 해제했습니다.')}catch(e){say(e.message)}};
 $('chatForm').onsubmit=async e=>{
  e.preventDefault();const instruction=$('instruction').value.trim()||(attachments.length?'첨부 이미지를 설명해 주세요.':'');
  if(!ready||!instruction||!$('model').value||busy||chatLoading||saving||attachmentBusy)return;
  if(history.length>198){say('한 대화의 저장 한도(200개 메시지)에 도달했습니다. 새 채팅을 시작해 주세요.');return}
- const current=mode==='work'?formValue():{},target=selected,profile=isProfile,requestMode=mode,requestEffort=$('effort').value||'auto';
+ const useCurrent=mode==='work'||$('includeCurrent').checked;const current=useCurrent?formValue():{},target=selected,profile=isProfile,requestMode=mode,requestEffort=$('effort').value||'auto';
  const previous=history.slice(-8).map(h=>({role:h.role,content:(h.context||h.content).slice(0,15000),images:h.images||[]}));
  while(JSON.stringify(previous).length>45000)previous.shift();
  busy=true;syncSend();clearProposal();$('aiStatus').textContent='ChatGPT가 답변을 작성 중입니다…';
@@ -171,7 +188,7 @@ $('chatForm').onsubmit=async e=>{
   const imageIds=[];for(const file of pendingFiles){const uploaded=await api('chat-image',{image:file.preview.split(',')[1]});imageIds.push(uploaded.id)}
   $('instruction').value='';attachments=[];renderAttachments();addTurn('user',instruction,'',imageIds);sent=true;
   await persistChat();pending=turn('assistant','답변 작성 중…');
-  const r=await api('ai/rewrite',{model:$('model').value,instruction,current,history:previous,mode:requestMode,effort:requestEffort,four_walls:$('fourWalls').checked,custom_prompt:$('customPrompt').value,images:imageIds});
+  const r=await api('ai/rewrite',{model:$('model').value,instruction,current,history:previous,mode:requestMode,include_current:useCurrent,effort:requestEffort,four_walls:$('fourWalls').checked,custom_prompt:$('customPrompt').value,images:imageIds});
   const reply=r.reply||r.text||'응답이 비어 있습니다.';
   addTurn('assistant',reply,r.proposal?reply+'\n편집 제안: '+JSON.stringify(r.proposal):reply);
   if(requestMode==='work'&&target===selected&&profile===isProfile&&JSON.stringify(current)===JSON.stringify(formValue())&&r.proposal&&Object.keys(r.proposal).length)loadProposal(r.proposal);
@@ -182,7 +199,7 @@ $('chatForm').onsubmit=async e=>{
 };
 $('instruction').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing&&e.keyCode!==229){e.preventDefault();if(!$('ask').disabled)$('chatForm').requestSubmit()}});
 $('model').addEventListener('change',syncSend);
-$('apply').onclick=()=>{if(!proposal||proposalSource!==JSON.stringify(formValue())){clearProposal();say('편집 내용이 변경되었습니다. 다시 요청하세요.');return}for(const [k,v] of Object.entries(proposal)){const id=isProfile?pkeys[k]:k;if(id&&$(id))$(id).value=Array.isArray(v)?v.join(', '):v}clearProposal();changed();say('AI 수정안을 편집기에 적용했습니다. 공개 전 검토하세요.')};
+$('apply').onclick=()=>{if(!proposal||proposalSource!==JSON.stringify(formValue())){clearProposal();say('편집 내용이 변경되었습니다. 다시 요청하세요.');return}for(const [k,v] of Object.entries(proposal)){const id=isProfile?pkeys[k]:k;if(id&&$(id))$(id).value=Array.isArray(v)?v.join(', '):v}clearProposal();changed();showEditorTab('draft');say('AI 수정안을 편집기에 적용했습니다. 공개 전 검토하세요.')};
 $('discard').onclick=clearProposal;
 window.addEventListener('beforeunload',e=>{if(dirty||saving){e.preventDefault();e.returnValue=''}});
 setupTheme();start();

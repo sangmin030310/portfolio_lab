@@ -306,6 +306,7 @@ class AIRequest(BaseModel):
     current:dict
     history:list[dict]=Field(default_factory=list,max_length=8)
     mode:str=Field(default="work",pattern=r"^(chat|work)$")
+    include_current:bool=False
     effort:str=Field(default="auto",pattern=r"^(auto|low|medium|high)$")
     four_walls:bool=True
     custom_prompt:str=Field(default="",max_length=4000)
@@ -314,7 +315,7 @@ class AIRequest(BaseModel):
 def rewrite(req:Request,p:AIRequest):
     mutation(req)
     if len(json.dumps(p.current,ensure_ascii=False))>180000: fail(400,"AI에 전달할 글이 너무 깁니다.")
-    current={k:v for k,v in p.current.items() if k in {"title","subtitle","body","tags","name","role","school","headline","intro","skills"}} if p.mode=="work" else {}
+    current={k:v for k,v in p.current.items() if k in {"title","subtitle","body","tags","name","role","school","headline","intro","skills"}} if p.mode=="work" or p.include_current else {}
     profile="name" in current
     expected="name, role, school, headline, intro, skills" if profile else "title, subtitle, body, tags"
     instructions=(
@@ -329,7 +330,7 @@ def rewrite(req:Request,p:AIRequest):
         "tags, skills는 문자열 배열, 다른 필드는 문자열입니다. 변경할 필요가 없는 필드는 생략하세요. reply는 항상 사용자에게 읽히는 답변이어야 합니다."
     )
     if p.mode=="chat":
-        instructions+="\n일반 대화 모드입니다. 현재 글을 수정하거나 편집안을 만들지 말고 질문에 답하세요. proposal은 반드시 null입니다."
+        instructions+="\n일반 대화 모드입니다. 현재 글이 제공되면 참고하여 질문과 검토에 답하되 편집안을 만들지 마세요. proposal은 반드시 null입니다."
     else:
         instructions+="\n글 작업 모드입니다. 현재 글의 수정·작성 요청을 처리하고, 사용자의 검토를 위해 편집 제안을 반환할 수 있습니다."
     if p.four_walls:instructions+="\n"+FOUR_WALLS
