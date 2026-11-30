@@ -1,0 +1,15 @@
+title: Portfolio / Lab
+exclude:
+  - admin
+  - editor.html
+  - editor.js
+  - assistant.js
+  - workspace.js
+  - studio.html
+  - studio-launch.js
+  - start_admin.bat
+  - setup_admin.bat
+  - disable_autostart.bat
+  - README.md
+  - Gemfile
+  - Gemfile.lock
