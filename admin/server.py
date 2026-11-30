@@ -264,16 +264,57 @@ def models(req:Request):
     r=httpx.get(RESOURCE+"/models",headers={"Authorization":"Bearer "+access_token()},timeout=30)
     if not r.is_success:fail(502,"ChatGPT 모델 목록 조회 실패")
     return [{"id":m["slug"],"name":m.get("display_name",m["slug"])} for m in r.json().get("models",[]) if m.get("visibility")=="list" and m.get("slug")]
+FOUR_WALLS = """모든 답변에 '네 개의 벽' 원칙을 적용한다.
+① 최선: 목적과 조건을 파악하고 가장 적합한 해결책을 선택한다.
+② 반박 지점: 근거가 약한 주장을 제거하고 중요한 문제점과 한계를 답변 하단에 제시한다.
+③ 정확성: 사실과 추정을 구분하고 확인하지 않은 내용을 단정하지 않는다.
+④ 같은 실수 방지: 이전에 지적받은 오류와 수정사항을 점검하고 동일한 문제가 반복되지 않도록 한다.
+항상 객관적인 평가를 우선하며 불필요한 동의를 피한다. 네 가지 검토는 내부적으로 수행하고 결론과 해결책을 먼저 제시한다."""
+def attachment_path(key):
+    if not re.fullmatch(r"[0-9a-f]{32}",key):fail(400,"첨부 ID 오류")
+    return STATE/"chat_images"/(key+".jpg")
+class ImageUpload(BaseModel):
+    image:str=Field(max_length=1400000)
+@app.post("/api/chat-image")
+def upload_chat_image(req:Request,p:ImageUpload):
+    mutation(req)
+    try:raw=base64.b64decode(p.image,validate=True)
+    except (ValueError,TypeError):fail(400,"이미지 형식 오류")
+    if not raw.startswith(b"\xff\xd8\xff") or not raw.endswith(b"\xff\xd9") or len(raw)>1000000:
+        fail(400,"1MB 이하 JPEG 이미지로 변환해 주세요.")
+    with LOCK:
+        folder=STATE/"chat_images";folder.mkdir(parents=True,exist_ok=True,mode=0o700)
+        if sum(x.stat().st_size for x in folder.glob("*.jpg"))+len(raw)>100_000_000:
+            fail(413,"로컬 이미지 저장 한도 100MB에 도달했습니다.")
+        key=secrets.token_hex(16);path=attachment_path(key);path.write_bytes(raw)
+        try:os.chmod(path,0o600)
+        except OSError:pass
+    return {"id":key}
+@app.get("/api/chat-image/{key}")
+def get_chat_image(req:Request,key:str):
+    admin(req);p=attachment_path(key)
+    if not p.is_file():fail(404,"이미지를 찾을 수 없습니다.")
+    return FileResponse(p,media_type="image/jpeg")
+def image_part(key):
+    p=attachment_path(key)
+    if not p.is_file():fail(400,"저장된 이미지를 찾을 수 없습니다.")
+    return {"type":"input_image","image_url":"data:image/jpeg;base64,"+base64.b64encode(p.read_bytes()).decode(),"detail":"auto"}
+
 class AIRequest(BaseModel):
     model:str=Field(min_length=1,max_length=100)
     instruction:str=Field(min_length=1,max_length=12000)
     current:dict
     history:list[dict]=Field(default_factory=list,max_length=8)
+    mode:str=Field(default="work",pattern=r"^(chat|work)$")
+    effort:str=Field(default="auto",pattern=r"^(auto|low|medium|high)$")
+    four_walls:bool=True
+    custom_prompt:str=Field(default="",max_length=4000)
+    images:list[str]=Field(default_factory=list,max_length=3)
 @app.post("/api/ai/rewrite")
 def rewrite(req:Request,p:AIRequest):
     mutation(req)
     if len(json.dumps(p.current,ensure_ascii=False))>180000: fail(400,"AI에 전달할 글이 너무 깁니다.")
-    current={k:v for k,v in p.current.items() if k in {"title","subtitle","body","tags","name","role","school","headline","intro","skills"}}
+    current={k:v for k,v in p.current.items() if k in {"title","subtitle","body","tags","name","role","school","headline","intro","skills"}} if p.mode=="work" else {}
     profile="name" in current
     expected="name, role, school, headline, intro, skills" if profile else "title, subtitle, body, tags"
     instructions=(
@@ -287,12 +328,30 @@ def rewrite(req:Request,p:AIRequest):
         "편집 제안이 있을 때만 proposal을 객체로 바꾸고 허용 필드만 사용하세요: "+expected+". "
         "tags, skills는 문자열 배열, 다른 필드는 문자열입니다. 변경할 필요가 없는 필드는 생략하세요. reply는 항상 사용자에게 읽히는 답변이어야 합니다."
     )
-    context=json.dumps({"current":current,"history":p.history,"request":p.instruction},ensure_ascii=False)
+    if p.mode=="chat":
+        instructions+="\n일반 대화 모드입니다. 현재 글을 수정하거나 편집안을 만들지 말고 질문에 답하세요. proposal은 반드시 null입니다."
+    else:
+        instructions+="\n글 작업 모드입니다. 현재 글의 수정·작성 요청을 처리하고, 사용자의 검토를 위해 편집 제안을 반환할 수 있습니다."
+    if p.four_walls:instructions+="\n"+FOUR_WALLS
+    if p.custom_prompt:instructions+="\n사용자 추가 작성 선호:\n"+p.custom_prompt
+    if p.images:instructions+="\n첨부된 이미지는 실제 입력입니다. 볼 수 있는 내용만 근거로 답하세요."
+    context=json.dumps({"current":current,"history":[{"role":h.get("role"),"content":str(h.get("content",""))[:15000]} for h in p.history],"request":p.instruction},ensure_ascii=False)
     if len(context)>220000:fail(400,"대화 내용이 너무 깁니다.")
-    payload={"model":p.model,"instructions":instructions,"input":[{"role":"user","content":context}],"store":False,"stream":True}
+    image_keys=list(dict.fromkeys(p.images))
+    # A limited number of recent attachments are re-sent for follow-up questions.
+    for h in reversed(p.history):
+        if not isinstance(h.get("images"),list):continue
+        for key in h["images"]:
+            if isinstance(key,str) and key not in image_keys and len(image_keys)<3:image_keys.append(key)
+    parts=[{"type":"input_text","text":context}]
+    parts.extend(image_part(key) for key in image_keys)
+    payload={"model":p.model,"instructions":instructions,"input":[{"role":"user","content":parts}],"store":False,"stream":True}
+    if p.effort!="auto":payload["reasoning"]={"effort":p.effort}
     text_parts=[];completed=False
     with httpx.stream("POST",RESOURCE+"/responses",headers={"Authorization":"Bearer "+access_token()},json=payload,timeout=httpx.Timeout(120,connect=15)) as r:
-        if not r.is_success:fail(502,"ChatGPT 요청 실패 ("+str(r.status_code)+"). 모델 또는 플랜 사용 한도를 확인하세요.")
+        if not r.is_success:
+            if r.status_code==400 and (p.effort!="auto" or image_keys):fail(400,"선택한 모델이 추론 강도 또는 이미지 입력을 지원하지 않을 수 있습니다. 기본 강도 또는 다른 모델로 다시 시도하세요.")
+            fail(502,"ChatGPT 요청 실패 ("+str(r.status_code)+"). 모델 또는 플랜 사용 한도를 확인하세요.")
         for line in r.iter_lines():
             if not line.startswith("data: "):continue
             value=line[6:]
@@ -306,7 +365,9 @@ def rewrite(req:Request,p:AIRequest):
     if not completed:fail(502,"AI 응답 스트림이 중단되었습니다.")
     raw="".join(text_parts).strip()
     raw=re.sub(r"^"+chr(96)*3+r"(?:json)?\s*|\s*"+chr(96)*3+r"$","",raw,flags=re.I)
-    return parse_chat_response(raw,profile)
+    result=parse_chat_response(raw,profile)
+    if p.mode=="chat":result["proposal"]=None
+    return result
 
 def parse_chat_response(raw,profile=False):
     allowed={"name","role","school","headline","intro","skills"} if profile else {"title","subtitle","body","tags"}
@@ -333,8 +394,15 @@ class ChatTurn(BaseModel):
     role: str=Field(pattern=r"^(user|assistant)$")
     content: str=Field(max_length=16000)
     context: str=Field(default="",max_length=16000)
+    images:list[str]=Field(default_factory=list,max_length=3)
 class ChatHistory(BaseModel):
-    turns: list[ChatTurn]=Field(max_length=24)
+    turns: list[ChatTurn]=Field(max_length=200)
+@app.get("/api/chats")
+def list_chats(req:Request):
+    admin(req)
+    with LOCK:
+        chats=private_read("chat_history.json",{})
+        return [{"id":key,"title":next((str(t.get("content",""))[:80] for t in turns if t.get("role")=="user"),"새 대화"),"count":len(turns)} for key,turns in reversed(list(chats.items())) if turns]
 def chat_key(key):
     if not re.fullmatch(r"[A-Za-z0-9_-]{1,100}",key):fail(400,"대화 ID 형식 오류")
     return key
@@ -351,11 +419,14 @@ def save_chat(req:Request,key:str,p:ChatHistory):
         all_chats=private_read("chat_history.json",{})
         if not p.turns:all_chats.pop(key,None)
         else:
+            for t in p.turns:
+                for ref in t.images:
+                    if not attachment_path(ref).is_file():fail(400,"첨부 이미지가 없습니다.")
             all_chats.pop(key,None)
             all_chats[key]=[t.model_dump() for t in p.turns]
-            # Bound disk usage; most recent records are retained.
-            while len(all_chats)>100 or len(json.dumps(all_chats,ensure_ascii=False).encode())>12_000_000:
-                all_chats.pop(next(iter(all_chats)))
+            # Never silently delete older conversations.
+            if len(all_chats)>500 or len(json.dumps(all_chats,ensure_ascii=False).encode())>50_000_000:
+                fail(413,"대화 저장 한도에 도달했습니다. 불필요한 대화를 삭제한 후 다시 시도하세요.")
         private_write("chat_history.json",all_chats)
     return {"ok":True}
 

@@ -66,4 +66,33 @@ class StudioTests(unittest.TestCase):
         self.assertEqual(self.c.get("/api/chat/another").json(),[])
         self.assertEqual(self.c.post("/api/chat/test",json={"turns":[]},headers=self.headers).status_code,200)
         self.assertEqual(self.c.get("/api/chat/test").json(),[])
+    def test_independent_chat_list(self):
+        self.assertEqual(self.c.get("/api/chats").status_code,401)
+        self.login()
+        for key in ("thread-one","thread-two"):
+            self.assertEqual(self.c.post("/api/chat/"+key,json={"turns":[{"role":"user","content":key}]},headers=self.headers).status_code,200)
+        self.assertEqual({x["id"] for x in self.c.get("/api/chats").json()},{"thread-one","thread-two"})
+        self.assertEqual(self.c.post("/api/chat/thread-one",json={"turns":[]},headers=self.headers).status_code,200)
+        self.assertEqual(len(self.c.get("/api/chats").json()),1)
+    def test_image_auth_and_invalid_format(self):
+        self.assertEqual(self.c.get("/api/chat-image/"+"a"*32).status_code,401)
+        self.login()
+        self.assertEqual(self.c.post("/api/chat-image",json={"image":"bad"},headers=self.headers).status_code,400)
+    def test_chat_mode_reasoning_and_prompt(self):
+        from unittest.mock import MagicMock
+        import json
+        self.login()
+        stream=MagicMock();response=stream.__enter__.return_value
+        response.is_success=True
+        response.iter_lines.return_value=[
+            "data: "+json.dumps({"type":"response.output_text.delta","delta":json.dumps({"reply":"안내","proposal":{"title":"수정"}})}),
+            'data: {"type":"response.completed"}'
+        ]
+        with patch.object(server,"access_token",return_value="mock"),patch.object(server.httpx,"stream",return_value=stream) as call:
+            r=self.c.post("/api/ai/rewrite",json={"model":"test","instruction":"질문","current":{"title":"비공개 글"},"mode":"chat","effort":"high"},headers=self.headers)
+            self.assertEqual(r.status_code,200);self.assertIsNone(r.json()["proposal"])
+            payload=call.call_args.kwargs["json"]
+            self.assertEqual(payload["reasoning"],{"effort":"high"})
+            self.assertIn("네 개의 벽",payload["instructions"])
+            self.assertNotIn("비공개 글",str(payload["input"]))
 if __name__=="__main__":unittest.main()
